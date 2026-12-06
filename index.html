@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大学男生每月生活费测试 · 16题精准评估</title>
+  <meta name="description" content="16道真实校园生活场景题，以3000元为标准档位，测测你每个月到底需要多少生活费！" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-decoration" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+  </div>
+
+  <main class="app-shell">
+    <!-- 顶部品牌栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">男大生活费评估所</span>
+      </div>
+      <span class="brand-badge">标准基准 ¥3,000/月</span>
+    </header>
+
+    <!-- 1. 欢迎首页 -->
+    <section id="screen-intro" class="card screen active" aria-labelledby="intro-title">
+      <div class="intro-tag">16 题校园真实场景测评</div>
+      <h1 id="intro-title" class="intro-title">
+        测测你是哪种<br />
+        <span class="highlight">生活费档位</span>的大学男生？
+      </h1>
+      <p class="intro-desc">
+        从三餐食堂、奶茶宵夜，到游戏穿搭、聚餐恋爱——
+        16 道贴近真实大学生活的题目，以 <strong>3000 元最正常档</strong> 为中心标尺，
+        帮你测出最合理的月度生活费预算与花销画像。
+      </p>
+
+      <div class="tier-preview" aria-label="五个生活费档位预览">
+        <div class="tier-preview-title">五大生活费档位一览</div>
+        <div class="tier-chips">
+          <div class="tier-chip">
+            <span class="chip-amount">¥1500–2000</span>
+            <span class="chip-label">极简苦行僧</span>
+          </div>
+          <div class="tier-chip">
+            <span class="chip-amount">¥2200–2600</span>
+            <span class="chip-label">稳健实用派</span>
+          </div>
+          <div class="tier-chip is-standard">
+            <span class="chip-tag">最正常档</span>
+            <span class="chip-amount">¥3000</span>
+            <span class="chip-label">标准当代男大</span>
+          </div>
+          <div class="tier-chip">
+            <span class="chip-amount">¥3800–4500</span>
+            <span class="chip-label">品质享乐家</span>
+          </div>
+          <div class="tier-chip">
+            <span class="chip-amount">¥5000+</span>
+            <span class="chip-label">校园消费顶配</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="intro-meta">
+        <span>⏱ 约需 2 分钟</span>
+        <span>📊 4 维花销拆解</span>
+        <span>📋 支持一键发给爸妈</span>
+      </div>
+
+      <button id="btn-start" class="btn btn-primary btn-lg" type="button">
+        开始测试
+        <span class="btn-arrow" aria-hidden="true">→</span>
+      </button>
+    </section>
+
+    <!-- 2. 答题页面 -->
+    <section id="screen-quiz" class="card screen" aria-live="polite">
+      <div class="quiz-header">
+        <div class="quiz-meta-row">
+          <span id="quiz-category" class="category-pill">饮食干饭</span>
+          <span id="quiz-counter" class="quiz-counter">01 / 16</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="16" aria-valuenow="1">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="question-stage" class="question-stage">
+        <h2 id="question-text" class="question-text"></h2>
+        <div id="options-list" class="options-list" role="radiogroup" aria-labelledby="question-text"></div>
+      </div>
+
+      <div class="quiz-footer">
+        <button id="btn-prev" class="btn btn-ghost" type="button">← 上一题</button>
+        <span class="keyboard-hint">点选自动跳转 · 支持键盘 1-4</span>
+      </div>
+    </section>
+
+    <!-- 3. 结果页面 -->
+    <section id="screen-result" class="card screen" aria-labelledby="result-tier-name">
+      <div class="result-hero">
+        <div id="result-badge" class="result-badge">测评结果</div>
+        <div class="result-amount-wrap">
+          <span class="result-currency">¥</span>
+          <span id="result-amount" class="result-amount">3,000</span>
+          <span class="result-unit">/ 月</span>
+        </div>
+        <h2 id="result-tier-name" class="result-tier-name"></h2>
+        <p id="result-tagline" class="result-tagline"></p>
+        <div id="result-tags" class="result-tags"></div>
+      </div>
+
+      <!-- 五档坐标标尺 -->
+      <div class="result-block">
+        <div class="block-header">
+          <h3>你的档位坐标</h3>
+          <span id="result-score-pill" class="score-pill"></span>
+        </div>
+        <div id="tier-scale" class="tier-scale" aria-label="生活费档位位置"></div>
+        <p id="result-desc" class="result-desc"></p>
+      </div>
+
+      <!-- 四维花销画像 -->
+      <div class="result-block">
+        <div class="block-header">
+          <h3>四维花销画像</h3>
+          <span id="top-spend-hint" class="subtle-hint"></span>
+        </div>
+        <div id="dimension-bars" class="dimension-bars"></div>
+      </div>
+
+      <!-- 建议预算分配 -->
+      <div class="result-block">
+        <div class="block-header">
+          <h3>参考月度预算拆解</h3>
+          <span class="subtle-hint">供你和爸妈商量参考</span>
+        </div>
+        <div id="budget-breakdown" class="budget-breakdown"></div>
+        <div id="result-tip" class="result-tip"></div>
+      </div>
+
+      <!-- 全部档位对照（可展开） -->
+      <details class="all-tiers-details">
+        <summary>查看全部 5 个生活费档位标准</summary>
+        <div id="all-tiers-list" class="all-tiers-list"></div>
+      </details>
+
+      <!-- 底部操作按钮 -->
+      <div class="result-actions">
+        <button id="btn-copy" class="btn btn-primary" type="button">复制测试战报</button>
+        <button id="btn-restart" class="btn btn-secondary" type="button">重新测试</button>
+      </div>
+      <div id="copy-toast" class="copy-toast" role="status" aria-live="polite"></div>
+    </section>
+
+    <footer class="site-footer">
+      <p>纯前端静态网页 · 仅供娱乐与生活费规划参考</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
