@@ -547,12 +547,34 @@ body {
 
 .fallback-hint {
   font-size: 11px;
-  opacity: 0.85;
+  opacity: 0.9;
   text-align: center;
-  background: rgba(15, 23, 42, 0.26);
-  padding: 6px 8px;
+  background: rgba(15, 23, 42, 0.28);
+  padding: 6px 10px;
   border-radius: 8px;
   z-index: 1;
+}
+
+.fallback-retry-btn {
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(15, 23, 42, 0.36);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  z-index: 1;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.fallback-retry-btn:hover {
+  background: rgba(15, 23, 42, 0.52);
+}
+
+.fallback-retry-btn:active {
+  transform: scale(0.97);
 }
 
 .hero-info {
@@ -1091,6 +1113,7 @@ body {
   }
 
   .hero-media {
+    height: 300px;
     min-height: 260px;
     max-height: 360px;
   }

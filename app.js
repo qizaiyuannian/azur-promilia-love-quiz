@@ -11,7 +11,8 @@
   const QLIST = dataSource.QUESTIONS;
 
   const OPTION_KEYS = ["A", "B", "C", "D"];
-  const IMAGE_EXTS = ["png", "webp", "jpg", "jpeg"];
+  const IMAGE_EXTS = ["webp", "png", "jpg", "jpeg"];
+  const ASSET_VERSION = "20261208";
 
   // 计算每维理论最大绝对值（便于未来改题量也能自动归一化到 [-100, +100]）
   function getDimensionBounds() {
@@ -124,8 +125,10 @@
     viewingIndex: 0
   };
 
-  // 图片探测结果缓存：{ [charId]: "images/..." | null }
+  // 图片探测结果缓存：{ [charId]: "images/..." }，仅缓存成功路径；进行中请求去重
   const portraitCache = new Map();
+  const inFlightPortraits = new Map();
+  let lastHeroPromise = Promise.resolve(null);
 
   const $ = (id) => document.getElementById(id);
   const el = {
@@ -170,60 +173,128 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // 生成候选本地立绘路径：优先英文编号名，其次纯编号，再其次中文名
+  // 生成候选本地立绘路径：优先 webp 与英文编号名，附带版本参数避免移动端旧缓存
   function getCandidateImagePaths(char) {
     const bases = [char.imageBase, char.num, char.name];
     const paths = [];
     for (const base of bases) {
       for (const ext of IMAGE_EXTS) {
-        paths.push(`images/${base}.${ext}`);
+        paths.push(`images/${base}.${ext}?v=${ASSET_VERSION}`);
       }
     }
     return paths;
   }
 
-  function resolvePortrait(char) {
-    if (portraitCache.has(char.id)) {
-      return Promise.resolve(portraitCache.get(char.id));
-    }
-    const candidates = getCandidateImagePaths(char);
+  function loadSingleImage(src, timeoutMs = 12000) {
     return new Promise((resolve) => {
-      let idx = 0;
-      function tryNext() {
-        if (idx >= candidates.length) {
-          portraitCache.set(char.id, null);
-          resolve(null);
-          return;
-        }
-        const src = candidates[idx++];
-        const img = new Image();
-        img.onload = () => {
-          portraitCache.set(char.id, src);
-          resolve(src);
-        };
-        img.onerror = tryNext;
-        img.src = src;
-      }
-      tryNext();
+      const img = new Image();
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        img.onload = null;
+        img.onerror = null;
+        resolve(false);
+      }, timeoutMs);
+
+      img.onload = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(true);
+      };
+      img.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(false);
+      };
+      img.src = src;
     });
   }
 
-  function renderPortraitInto(container, char, mode) {
-    // 先立即渲染精美渐变兜底卡片，避免白屏闪烁
-    if (mode === "hero") {
-      container.innerHTML = `
-        <div class="portrait-fallback" style="background: ${char.gradient}">
-          <div class="fallback-top">
-            <span>${char.rarity} · ${char.element}</span>
-            <span>#${char.num}</span>
-          </div>
-          <div class="fallback-center">
-            <div class="fallback-initial">${char.name.slice(0, 1)}</div>
-            <div class="fallback-name">${char.name}</div>
-          </div>
-          <div class="fallback-hint">放入 images/${char.imageBase}.jpg 自动显示立绘</div>
+  function resolvePortrait(char, forceRetry = false) {
+    if (!forceRetry && portraitCache.has(char.id)) {
+      return Promise.resolve(portraitCache.get(char.id));
+    }
+    if (!forceRetry && inFlightPortraits.has(char.id)) {
+      return inFlightPortraits.get(char.id);
+    }
+
+    const candidates = getCandidateImagePaths(char);
+    const task = (async () => {
+      // 首选路径若因弱网首次超时/抖动，先补试一次再回退其他后缀，避免直接连发 404
+      const primary = candidates[0];
+      if (await loadSingleImage(primary, 12000)) {
+        portraitCache.set(char.id, primary);
+        return primary;
+      }
+      if (await loadSingleImage(primary, 12000)) {
+        portraitCache.set(char.id, primary);
+        return primary;
+      }
+
+      for (let i = 1; i < candidates.length; i++) {
+        const src = candidates[i];
+        if (await loadSingleImage(src, 8000)) {
+          portraitCache.set(char.id, src);
+          return src;
+        }
+      }
+      return null;
+    })().finally(() => {
+      inFlightPortraits.delete(char.id);
+    });
+
+    inFlightPortraits.set(char.id, task);
+    return task;
+  }
+
+  function preloadTopCandidates() {
+    if (state.currentIndex < 17) return;
+    const partialVec = computeUserVector(state.answers);
+    const topChars = rankCharacters(partialVec).slice(0, 6);
+    // 错峰后台预加载领先候选角色，不阻塞当前答题交互
+    topChars.forEach((item, idx) => {
+      if (portraitCache.has(item.char.id) || inFlightPortraits.has(item.char.id)) return;
+      setTimeout(() => {
+        resolvePortrait(item.char);
+      }, idx * 180);
+    });
+  }
+
+  function renderHeroFallback(container, char, failed) {
+    const hintHtml = failed
+      ? `<button type="button" class="fallback-retry-btn">加载较慢，点击重试立绘</button>`
+      : `<div class="fallback-hint">星原立绘加载中…</div>`;
+
+    container.innerHTML = `
+      <div class="portrait-fallback" style="background: ${char.gradient}">
+        <div class="fallback-top">
+          <span>${char.rarity} · ${char.element}</span>
+          <span>#${char.num}</span>
         </div>
-      `;
+        <div class="fallback-center">
+          <div class="fallback-initial">${char.name.slice(0, 1)}</div>
+          <div class="fallback-name">${char.name}</div>
+        </div>
+        ${hintHtml}
+      </div>
+    `;
+
+    if (failed) {
+      const retryBtn = container.querySelector(".fallback-retry-btn");
+      if (retryBtn) {
+        retryBtn.addEventListener("click", () => {
+          renderPortraitInto(container, char, "hero", true);
+        });
+      }
+    }
+  }
+
+  function renderPortraitInto(container, char, mode, forceRetry = false) {
+    if (mode === "hero") {
+      renderHeroFallback(container, char, false);
     } else {
       container.innerHTML = `
         <div class="runner-avatar-fallback" style="background: ${char.gradient}">
@@ -235,8 +306,19 @@
     const token = `${char.id}-${Date.now()}-${Math.random()}`;
     container.dataset.portraitToken = token;
 
-    resolvePortrait(char).then((src) => {
-      if (!src || container.dataset.portraitToken !== token) return;
+    const promise = resolvePortrait(char, forceRetry);
+    if (mode === "hero") {
+      lastHeroPromise = promise;
+    }
+
+    promise.then((src) => {
+      if (container.dataset.portraitToken !== token) return;
+      if (!src) {
+        if (mode === "hero") {
+          renderHeroFallback(container, char, true);
+        }
+        return;
+      }
       container.style.background = `linear-gradient(160deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.28)), ${char.gradient}`;
       const img = document.createElement("img");
       img.src = src;
@@ -245,6 +327,8 @@
       container.innerHTML = "";
       container.appendChild(img);
     });
+
+    return promise;
   }
 
   function renderQuestion() {
@@ -304,6 +388,7 @@
       if (state.currentIndex < QLIST.length - 1) {
         state.currentIndex += 1;
         renderQuestion();
+        preloadTopCandidates();
       } else {
         finishQuiz();
       }
@@ -397,6 +482,8 @@
   function renderRunnerUpsAndOpposite() {
     el.runnerUps.innerHTML = "";
 
+    const secondaryContainers = [];
+
     // TOP 2 ~ 4 备选卡片（点击切换预览，再次点击可切回 TOP 1）
     state.ranked.slice(1, 4).forEach((item, i) => {
       const rankIdx = i + 1;
@@ -407,7 +494,11 @@
       btn.dataset.rankIndex = String(rankIdx);
 
       btn.innerHTML = `
-        <div class="runner-avatar"></div>
+        <div class="runner-avatar">
+          <div class="runner-avatar-fallback" style="background: ${char.gradient}">
+            ${char.name.slice(0, 1)}
+          </div>
+        </div>
         <div>
           <div class="runner-rank">TOP ${rankIdx + 1}</div>
           <div class="runner-name">${char.name}</div>
@@ -417,7 +508,7 @@
       `;
 
       const avatarBox = btn.querySelector(".runner-avatar");
-      renderPortraitInto(avatarBox, char, "avatar");
+      secondaryContainers.push({ box: avatarBox, char });
 
       btn.addEventListener("click", () => {
         const nextIdx = state.viewingIndex === rankIdx ? 0 : rankIdx;
@@ -432,14 +523,28 @@
     const lastIdx = state.ranked.length - 1;
     const opp = state.ranked[lastIdx];
     el.oppositeCard.innerHTML = `
-      <div class="opposite-avatar"></div>
+      <div class="opposite-avatar">
+        <div class="runner-avatar-fallback" style="background: ${opp.char.gradient}">
+          ${opp.char.name.slice(0, 1)}
+        </div>
+      </div>
       <div class="opposite-text">
         <strong>最反差搭档：${opp.char.name}（契合度 ${opp.percent}%）</strong><br />
         她属于「${opp.char.tags[0]} · ${opp.char.tags[1]}」路线，与你的心动频率截然相反——如果强行组队，反而可能会上演最好磕的欢喜冤家剧本！
       </div>
     `;
     const oppAvatar = el.oppositeCard.querySelector(".opposite-avatar");
-    renderPortraitInto(oppAvatar, opp.char, "avatar");
+    secondaryContainers.push({ box: oppAvatar, char: opp.char });
+
+    // 主图优先加载完成后（或最多等待 1.5s），再加载下方 4 张头像，避免弱网抢占带宽
+    Promise.race([
+      lastHeroPromise,
+      new Promise((resolve) => setTimeout(resolve, 1500))
+    ]).then(() => {
+      secondaryContainers.forEach(({ box, char }) => {
+        renderPortraitInto(box, char, "avatar");
+      });
+    });
     el.oppositeCard.style.cursor = "pointer";
     el.oppositeCard.title = "点击查看她的相性解读";
     el.oppositeCard.onclick = () => {
