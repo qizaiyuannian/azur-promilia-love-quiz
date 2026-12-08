@@ -167,6 +167,15 @@ body {
 }
 
 /* 首页 */
+.intro-meta-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
 .intro-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -177,7 +186,20 @@ body {
   border: 1px solid var(--border-strong);
   padding: 5px 12px;
   border-radius: 999px;
-  margin-bottom: 14px;
+}
+
+.creator-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 60%, #db2777 100%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  box-shadow: 0 6px 16px -6px rgba(124, 58, 237, 0.55);
 }
 
 .intro-title {

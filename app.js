@@ -601,7 +601,7 @@
       `🌟 心动备选：TOP2 ${top2.char.name}(${top2.percent}%) / TOP3 ${top3.char.name}(${top3.percent}%)`,
       `⚡ 最反差搭档：${opp.char.name}(${opp.percent}%)`,
       `🧭 六维偏好：${dimSummary}`,
-      "你也来测测普罗米利亚旅途中谁最适合和你谈恋爱吧！（作者：柒载元年）"
+      "你也来测测普罗米利亚旅途中谁最适合和你谈恋爱吧！（制作者：柒载元年）"
     ].join("\n");
   }
 
